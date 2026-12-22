@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Missão Subir de Nível</title>
+<meta name="claude:search" content="Painel de missões diárias para ganhar XP no Git City. A pessoa marca cada missão feita e vê uma barra de XP avançar até o próximo nível, em visual de jogo pixel escuro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d10;color:#e8e6df;font:16px/1.5 Inter,sans-serif;padding:24px 16px}
+main{max-width:560px;margin:auto}
+h1,.px{font-family:'Press Start 2P',monospace}
+h1{font-size:17px;line-height:1.7;color:#c8e64a}
+.box{border:3px solid #2b2b32;background:#151519;padding:16px;margin:16px 0}
+.px{font-size:12px}
+.bar{height:18px;background:#26262d;margin:12px 0}
+.fill{height:100%;background:#c8e64a;transition:width .5s steps(12)}
+label{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #2b2b32;cursor:pointer}
+label span{flex:1}
+label b{color:#c8e64a}
+input[type=checkbox]{width:22px;height:22px;accent-color:#c8e64a}
+input:checked+span{text-decoration:line-through;opacity:.5}
+input[type=number]{width:110px;background:#0d0d10;color:inherit;border:2px solid #2b2b32;padding:6px;font:inherit}
+a.go{display:block;text-align:center;background:#c8e64a;color:#111;padding:16px;text-decoration:none;box-shadow:4px 4px 0 #5d7010}
+</style>
+</head>
+<body>
+<main>
+<h1>MISSÃO: SUBIR DE NÍVEL</h1>
+<div class="box">
+  <div class="px" id="lvl"></div>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div id="info" aria-live="polite"></div>
+</div>
+<a class="go px" href="https://www.thegitcity.com" target="_blank" rel="noopener">ABRIR GIT CITY</a>
+<div class="box" id="list"></div>
+<div class="box"><div class="px">SEU XP TOTAL NO SITE</div><p><input type="number" id="total" min="0" aria-label="XP total"></p></div>
+</main>
+<script>
+const Q=[["checkin","Faça o check-in diário",10],["dailies","Complete as missões do dia",25],["drop","Abra o daily drop",25],["kudos","Dê kudos a um dev",3],["visit","Visite o prédio de um dev",2],["raid","Faça um raid",15]];
+const L=[0,114,280,527,862,1287];
+const today=new Date().toLocaleDateString('sv');
+let s={base:240,day:today,done:{}};
+try{s=JSON.parse(localStorage.getItem('missao'))||s}catch(e){}
+const gained=()=>Q.reduce((n,[id,,x])=>n+(s.done[id]?x:0),0);
+if(s.day!==today){s.base+=gained();s.done={};s.day=today}
+const $=i=>document.getElementById(i);
+function draw(){
+  const xp=s.base+gained();
+  let i=L.findIndex(v=>v>xp);if(i<0)i=L.length;
+  const a=L[i-1],b=L[i];
+  $('lvl').textContent='NÍVEL '+i+(i>2?' ★ SUBIU!':'');
+  $('fill').style.width=(b?Math.min(100,(xp-a)/(b-a)*100):100)+'%';
+  $('info').textContent=b?xp+' XP · faltam '+(b-xp)+' para o nível '+(i+1):xp+' XP';
+  if(document.activeElement!==$('total'))$('total').value=xp;
+  try{localStorage.setItem('missao',JSON.stringify(s))}catch(e){}
+}
+for(const [id,name,x] of Q){
+  const l=document.createElement('label');
+  l.innerHTML='<input type="checkbox"><span>'+name+'</span><b>+'+x+'</b>';
+  const c=l.firstChild;c.checked=!!s.done[id];
+  c.onchange=()=>{s.done[id]=c.checked;draw()};
+  $('list').append(l);
+}
+$('total').onchange=e=>{const v=Math.max(0,Math.round(+e.target.value||0));s.base=v-gained();e.target.blur();draw()};
+draw();
+</script>
+</body>
+</html>
